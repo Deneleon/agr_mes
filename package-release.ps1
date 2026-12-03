@@ -18,6 +18,8 @@ $stageBundles = Join-Path $stage 'out\bundles'
 New-Item -ItemType Directory -Path $stageBundles -Force | Out-Null
 try {
     Copy-Item -LiteralPath $exe, (Join-Path $PSScriptRoot 'AgrMes.exe.config') -Destination $stage
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'maintenance\Remove-AgrMes.cmd'),
+        (Join-Path $PSScriptRoot 'maintenance\remove-agrmes.ps1') -Destination $stage
     Copy-Item -LiteralPath $bundle -Destination $stageBundles -Recurse
     $archive = Join-Path $output 'AgrMes-win-x64.zip'
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force

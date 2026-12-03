@@ -324,6 +324,7 @@ internal sealed partial class ProbeWindow : Form
                     PublishState();
                     break;
                 case "theme": ApplyTheme(message.Theme); break;
+                case "personal-data": ShowPersonalData(); break;
                 case "install-update": await InstallUpdate(); break;
                 case "follow-client": followClientOnAccountSwitch = message.FollowClient; break;
                 case "add": await AddAccount(message.Service, message.Name); break;

@@ -71,6 +71,8 @@ try {
         $stagedFile
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ui') -Destination $stagedBundle -Recurse
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'maintenance\Remove-AgrMes.cmd'),
+        (Join-Path $PSScriptRoot 'maintenance\remove-agrmes.ps1') -Destination $stagedBundle
 
     $fonts = Join-Path $stagedBundle 'ui\shell\fonts'
     New-Item -ItemType Directory -Force -Path $fonts | Out-Null

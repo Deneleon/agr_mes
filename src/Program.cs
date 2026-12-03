@@ -49,6 +49,7 @@ internal static class Program
                 try
                 {
                     LoadWebViewComponents();
+                    if (!test) EnsureRemovalFiles();
                     return RunWindow(data, test, notificationLog);
                 }
                 catch (Exception error)
@@ -69,6 +70,19 @@ internal static class Program
                 else MessageBox.Show(error.Message, "Центр сообщений", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return 1;
+        }
+    }
+
+    private static void EnsureRemovalFiles()
+    {
+        foreach (string file in new[] { "Remove-AgrMes.cmd", "remove-agrmes.ps1" })
+        {
+            string source = Path.Combine(ComponentDirectory, file);
+            string destination = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, file);
+            if (!File.Exists(source) || File.Exists(destination)) continue;
+            try { File.Copy(source, destination); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
     }
 

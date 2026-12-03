@@ -108,41 +108,7 @@ internal sealed class AppUpdate
         Directory.CreateDirectory(stage);
         try
         {
-            string zip = Path.Combine(stage, Archive);
-            using (var response = Request(release.Url).GetResponse())
-            using (var stream = response.GetResponseStream())
-            using (var file = File.Create(zip))
-            {
-                byte[] buffer = new byte[65536];
-                int total = 0;
-                int read;
-                while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    total += read;
-                    if (total > release.Size) throw new InvalidDataException("Размер обновления не совпадает с опубликованным.");
-                    file.Write(buffer, 0, read);
-                }
-                if (total != release.Size) throw new InvalidDataException("Обновление скачалось не полностью.");
-            }
-            using (var algorithm = SHA256.Create())
-            using (var file = File.OpenRead(zip))
-            {
-                string hash = BitConverter.ToString(algorithm.ComputeHash(file)).Replace("-", "");
-                if (!String.Equals(hash, release.Digest, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Контрольная сумма обновления не совпадает.");
-            }
-            string payload = Path.Combine(stage, "payload");
-            using (var archive = ZipFile.OpenRead(zip))
-            {
-                if (archive.Entries.Count > 250 || archive.Entries.Sum(entry => entry.Length) > MaxExpanded)
-                    throw new InvalidDataException("Архив обновления слишком большой.");
-            }
-            ZipFile.ExtractToDirectory(zip, payload);
-            File.Delete(zip);
-            string exe = Path.Combine(payload, "AgrMes.exe");
-            if (System.Reflection.AssemblyName.GetAssemblyName(exe).Version != release.Version)
-                throw new InvalidDataException("Версия файла не совпадает с номером релиза.");
-            Bundle(payload);
+            DownloadPackage(release, stage);
             string helper = Path.Combine(stage, "installer.exe");
             File.Copy(Application.ExecutablePath, helper);
             using (var parent = Process.GetCurrentProcess())
@@ -155,7 +121,47 @@ internal sealed class AppUpdate
         }
     }
 
-    private static string Bundle(string payload)
+    internal static string DownloadPackage(Release release, string stage)
+    {
+        string zip = Path.Combine(stage, Archive);
+        using (var response = Request(release.Url).GetResponse())
+        using (var stream = response.GetResponseStream())
+        using (var file = File.Create(zip))
+        {
+            byte[] buffer = new byte[65536];
+            int total = 0;
+            int read;
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                total += read;
+                if (total > release.Size) throw new InvalidDataException("Размер обновления не совпадает с опубликованным.");
+                file.Write(buffer, 0, read);
+            }
+            if (total != release.Size) throw new InvalidDataException("Обновление скачалось не полностью.");
+        }
+        using (var algorithm = SHA256.Create())
+        using (var file = File.OpenRead(zip))
+        {
+            string hash = BitConverter.ToString(algorithm.ComputeHash(file)).Replace("-", "");
+            if (!String.Equals(hash, release.Digest, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Контрольная сумма обновления не совпадает.");
+        }
+        string payload = Path.Combine(stage, "payload");
+        using (var archive = ZipFile.OpenRead(zip))
+        {
+            if (archive.Entries.Count > 250 || archive.Entries.Sum(entry => entry.Length) > MaxExpanded)
+                throw new InvalidDataException("Архив обновления слишком большой.");
+        }
+        ZipFile.ExtractToDirectory(zip, payload);
+        File.Delete(zip);
+        string exe = Path.Combine(payload, "AgrMes.exe");
+        if (System.Reflection.AssemblyName.GetAssemblyName(exe).Version != release.Version)
+            throw new InvalidDataException("Версия файла не совпадает с номером релиза.");
+        Bundle(payload);
+        return payload;
+    }
+
+    internal static string Bundle(string payload)
     {
         var bundles = Directory.GetDirectories(Path.Combine(payload, "out", "bundles"));
         Guid id;
@@ -191,6 +197,11 @@ internal sealed class AppUpdate
             Directory.CreateDirectory(bundles);
             string targetBundle = Path.Combine(bundles, Path.GetFileName(bundle));
             if (!Directory.Exists(targetBundle)) Directory.Move(bundle, targetBundle);
+            foreach (string file in new[] { "Remove-AgrMes.cmd", "remove-agrmes.ps1" })
+            {
+                string source = Path.Combine(payload, file);
+                if (File.Exists(source)) File.Copy(source, Path.Combine(root, file), true);
+            }
             File.Replace(Path.Combine(payload, "AgrMes.exe"), exe, null);
             Directory.Delete(payload, true);
         }

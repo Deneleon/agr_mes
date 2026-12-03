@@ -14,9 +14,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and package
         shell: pwsh
-        run: ./package-release.ps1 -Tag $env:GITHUB_REF_NAME
+        run: |
+          ./package-release.ps1 -Tag $env:GITHUB_REF_NAME
+          ./build-setup.ps1
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME out/AgrMes-win-x64.zip --verify-tag --title $env:GITHUB_REF_NAME --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME out/AgrMes-win-x64.zip out/AgrMesSetup.exe --verify-tag --title $env:GITHUB_REF_NAME --generate-notes

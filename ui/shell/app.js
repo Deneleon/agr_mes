@@ -355,6 +355,7 @@ function renderHiddenChats() {
 renderHiddenChats();
 
 const updateButton = document.querySelector('#install-update');
+document.querySelector('#personal-data').addEventListener('click', () => host.postMessage({ action: 'personal-data' }));
 updateButton.addEventListener('click', () => host.postMessage({ action: 'install-update' }));
 
 host.addEventListener('message', ({ data }) => {
