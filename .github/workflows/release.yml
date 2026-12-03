@@ -21,4 +21,36 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME out/AgrMes-win-x64.zip out/AgrMesSetup.exe --verify-tag --title $env:GITHUB_REF_NAME --generate-notes
+        run: |
+          gh release view $env:GITHUB_REF_NAME --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release download $env:GITHUB_REF_NAME --pattern latest.json --clobber --dir out
+          } else {
+            gh release create $env:GITHUB_REF_NAME out/AgrMes-win-x64.zip out/AgrMesSetup.exe out/latest.json --verify-tag --title $env:GITHUB_REF_NAME --generate-notes
+          }
+          exit $LASTEXITCODE
+      - name: Publish update feed
+        shell: pwsh
+        run: |
+          $manifest = Get-Content out/latest.json -Raw
+          $newVersion = [version](($manifest | ConvertFrom-Json).tag.Substring(1))
+          $feedRef = git ls-remote origin refs/heads/update-feed
+          if ($LASTEXITCODE -ne 0) { throw 'Could not look up the update feed branch.' }
+          if ($feedRef) {
+            git fetch --no-tags origin refs/heads/update-feed
+            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the update feed branch.' }
+            git switch -c update-feed FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Could not check out the update feed branch.' }
+            $currentVersion = [version]((Get-Content latest.json -Raw | ConvertFrom-Json).tag.Substring(1))
+            if ($currentVersion -ge $newVersion) { exit 0 }
+          } else {
+            git switch --orphan update-feed
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the update feed branch.' }
+          }
+          Set-Content -LiteralPath latest.json -Value $manifest.Trim() -Encoding ascii
+          git add -- latest.json
+          if ($LASTEXITCODE -ne 0) { throw 'Could not stage the update feed.' }
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Publish AGR MES $env:GITHUB_REF_NAME"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit the update feed.' }
+          git push origin HEAD:refs/heads/update-feed
+          exit $LASTEXITCODE

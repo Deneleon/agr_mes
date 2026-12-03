@@ -21,7 +21,7 @@ internal sealed partial class ProbeWindow
             SendUpdateState();
             return;
         }
-        updateTimer = new Timer { Interval = 60000 };
+        updateTimer = new Timer { Interval = (int)TimeSpan.FromHours(4).TotalMilliseconds };
         updateTimer.Tick += async (sender, args) => await CheckForUpdate();
         FormClosed += (sender, args) => updateTimer.Dispose();
         updateTimer.Start();
@@ -39,8 +39,9 @@ internal sealed partial class ProbeWindow
         }
         catch (Exception)
         {
-            availableUpdate = null;
-            updateStatus = "Не удалось проверить обновления. Проверка повторится через минуту.";
+            updateStatus = availableUpdate == null
+                ? "Не удалось проверить обновления. Повторим через четыре часа."
+                : "Доступна версия " + availableUpdate.Version.ToString(3) + ". Последняя проверка не удалась.";
         }
         finally
         {

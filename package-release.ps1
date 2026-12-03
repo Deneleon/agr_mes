@@ -23,6 +23,11 @@ try {
     Copy-Item -LiteralPath $bundle -Destination $stageBundles -Recurse
     $archive = Join-Path $output 'AgrMes-win-x64.zip'
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
+    @{
+        tag = $Tag
+        sha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+        size = (Get-Item -LiteralPath $archive).Length
+    } | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $output 'latest.json') -Encoding ascii
     Get-Item -LiteralPath $archive | Select-Object -ExpandProperty FullName
 } finally {
     $resolvedStage = (Resolve-Path -LiteralPath $stage).ProviderPath

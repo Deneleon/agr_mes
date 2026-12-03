@@ -13,6 +13,7 @@ internal sealed class AppUpdate
 {
     private const string Repository = "Deneleon/agr_mes";
     private const string Archive = "AgrMes-win-x64.zip";
+    private const string UpdateFeed = "https://raw.githubusercontent.com/" + Repository + "/update-feed/latest.json";
     private const int MaxDownload = 64 * 1024 * 1024;
     private const int MaxExpanded = 128 * 1024 * 1024;
     private const string StagePrefix = ".agrmes-update-";
@@ -29,17 +30,8 @@ internal sealed class AppUpdate
 
     private sealed class ReleaseInfo
     {
-        public string tag_name { get; set; }
-        public bool draft { get; set; }
-        public bool prerelease { get; set; }
-        public Asset[] assets { get; set; }
-    }
-
-    private sealed class Asset
-    {
-        public string name { get; set; }
-        public string digest { get; set; }
-        public string browser_download_url { get; set; }
+        public string tag { get; set; }
+        public string sha256 { get; set; }
         public int size { get; set; }
     }
 
@@ -55,15 +47,17 @@ internal sealed class AppUpdate
 
     public Release Check()
     {
-        var request = Request("https://api.github.com/repos/" + Repository + "/releases/latest");
-        request.Accept = "application/vnd.github+json";
+        var request = Request(UpdateFeed);
         if (etag != null) request.Headers[HttpRequestHeader.IfNoneMatch] = etag;
         try
         {
             using (var response = (HttpWebResponse)request.GetResponse())
             using (var reader = new StreamReader(response.GetResponseStream()))
             {
-                latest = ParseRelease(reader.ReadToEnd());
+                var buffer = new char[4097];
+                int length = reader.ReadBlock(buffer, 0, buffer.Length);
+                if (length == buffer.Length) throw new InvalidDataException("Список обновлений слишком большой.");
+                latest = ParseRelease(new string(buffer, 0, length));
                 etag = response.Headers[HttpResponseHeader.ETag];
                 return latest;
             }
@@ -74,11 +68,6 @@ internal sealed class AppUpdate
             {
                 if (response == null) throw;
                 if (response.StatusCode == HttpStatusCode.NotModified) return latest;
-                if (response.StatusCode == HttpStatusCode.NotFound)
-                {
-                    etag = null;
-                    return latest = null;
-                }
                 throw;
             }
         }
@@ -88,17 +77,15 @@ internal sealed class AppUpdate
     {
         var release = new JavaScriptSerializer().Deserialize<ReleaseInfo>(json);
         Version version;
-        if (release == null || release.draft || release.prerelease ||
-            !Regex.IsMatch(release.tag_name ?? "", @"\Av\d+\.\d+\.\d+\z") ||
-            !Version.TryParse(release.tag_name.Substring(1) + ".0", out version) ||
-            version <= typeof(AppUpdate).Assembly.GetName().Version)
-            return null;
+        if (release == null || !Regex.IsMatch(release.tag ?? "", @"\Av\d+\.\d+\.\d+\z") ||
+            !Version.TryParse(release.tag.Substring(1) + ".0", out version) ||
+            release.size <= 0 || release.size > MaxDownload ||
+            !Regex.IsMatch(release.sha256 ?? "", @"\A[A-Fa-f0-9]{64}\z"))
+            throw new InvalidDataException("Некорректный список обновлений.");
+        if (version <= typeof(AppUpdate).Assembly.GetName().Version) return null;
 
-        string url = "https://github.com/" + Repository + "/releases/download/" + release.tag_name + "/" + Archive;
-        var asset = (release.assets ?? new Asset[0]).FirstOrDefault(item =>
-            item.name == Archive && item.browser_download_url == url && item.size > 0 && item.size <= MaxDownload &&
-            Regex.IsMatch(item.digest ?? "", @"\Asha256:[A-Fa-f0-9]{64}\z"));
-        return asset == null ? null : new Release { Version = version, Url = url, Digest = asset.digest.Substring(7), Size = asset.size };
+        string url = "https://github.com/" + Repository + "/releases/download/" + release.tag + "/" + Archive;
+        return new Release { Version = version, Url = url, Digest = release.sha256, Size = release.size };
     }
 
     public static void DownloadAndStart(Release release)
