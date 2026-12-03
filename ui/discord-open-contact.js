@@ -31,7 +31,9 @@
         try {
           for (const store of [exported, ...Object.values(exported)]) {
             if (typeof store?.getUser === 'function' && typeof store.getCurrentUser === 'function') stores.users = store;
-            if (typeof store?.getChannel === 'function' && typeof store.getPrivateChannels === 'function') stores.channels = store;
+            if (typeof store?.getChannel === 'function' &&
+                (typeof store.getDMFromUserId === 'function' || typeof store.getPrivateChannels === 'function' ||
+                 typeof store.getMutablePrivateChannels === 'function')) stores.channels = store;
           }
         } catch { }
         if (stores.users && stores.channels) break;
@@ -54,17 +56,25 @@
       if (channel && (channel.id !== requested[1] || channel.type !== 1)) return null;
       recipients.set(requested[1], recipientOf(channel, requested[1]));
     } else {
-      const privateChannels = stores.channels?.getPrivateChannels();
+      const privateChannels = stores.channels?.getMutablePrivateChannels?.() ?? stores.channels?.getPrivateChannels?.();
       const entries = privateChannels instanceof Map ? privateChannels.values() : Object.values(privateChannels ?? {});
-      for (const channel of entries) {
+      for (const entry of entries) {
+        const channel = snowflake(entry) ? stores.channels?.getChannel(entry) : entry;
         if (snowflake(channel?.id)) recipients.set(channel.id, recipientOf(channel, channel.id));
+      }
+      const channelId = expectedUserId && stores.channels?.getDMFromUserId?.(expectedUserId);
+      if (snowflake(channelId)) {
+        recipients.set(channelId, recipientOf(stores.channels.getChannel(channelId), channelId));
       }
     }
     // React state can supply the same typed channel data while the store is still loading.
     for (const link of document.querySelectorAll('a[href^="/channels/@me/"]')) {
       const match = dmRoute.exec(link.pathname);
       if (!match || requested && match[1] !== requested[1] || recipients.get(match[1])?.handle) continue;
-      for (const props of reactProps(link, 8)) {
+      const stored = recipientOf(stores.channels?.getChannel(match[1]), match[1]);
+      if (stored) recipients.set(match[1], stored);
+      if (stored?.handle) continue;
+      for (const props of reactProps(link, 14)) {
         const recipient = recipientOf(props?.channel, match[1], props?.user ?? props?.recipient);
         const known = recipients.get(match[1]);
         if (recipient && (!known || recipient.id === known.id)) {
@@ -105,17 +115,18 @@
   if (phase !== 'select' || !visible(field) || field.value.toLowerCase() !== '@' + target) return 'waiting';
 
   const dialog = field.closest('[role="dialog"]') ?? field.parentElement?.closest('[class*="quickswitcher" i]') ?? document;
-  const matches = [];
-  for (const row of dialog.querySelectorAll('[role="option"], [class^="result_"]')) {
+  const matches = new Map();
+  for (const node of dialog.querySelectorAll('[role="option"], [class*="result_"]')) {
+    const row = node.closest('[role="option"]') ?? node;
     if (!visible(row)) continue;
-    for (const props of reactProps(row, 5)) {
-      const user = props?.result?.record ?? props?.result?.user ?? props?.user;
-      if (!snowflake(user?.id) || !username(user.username)) continue;
-      if (expectedUserId ? user.id === expectedUserId : username(user.username) === target) matches.push({ row, userId: user.id });
-      break;
+    for (const props of reactProps(node, 8)) {
+      const user = [props?.result?.record, props?.result?.user, props?.user].find(candidate =>
+        snowflake(candidate?.id) && (expectedUserId ? candidate.id === expectedUserId : username(candidate.username) === target));
+      if (user && !matches.has(user.id)) matches.set(user.id, row);
     }
   }
-  if (matches.length !== 1) return 'waiting';
-  matches[0].row.click();
-  return matches[0].userId;
+  if (matches.size !== 1) return 'waiting';
+  const [[userId, row]] = matches;
+  row.click();
+  return userId;
 })

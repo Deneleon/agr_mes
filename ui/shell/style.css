@@ -83,6 +83,15 @@ section { min-width: 0; padding: 20px clamp(9px, 3vw, 16px); overflow: auto; }
 .chat-event { position: relative; }
 .chat-action { border: 1px solid var(--line); padding: 3px 5px; background: transparent; color: var(--ink); cursor: pointer; font-size: 11px; }
 .chat-action:hover { background: var(--hover); }
+.header-tools .chat-action { color: var(--band-text); }
+.header-tools .chat-action:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
+.header-tools .chat-action:focus-visible { outline-color: var(--band-text); }
+.header-tools .chat-action:disabled {
+  background: transparent;
+  border-color: #77736c;
+  color: #bdb8ae;
+  cursor: default;
+}
 .inbox-hide-action { display: none; position: absolute; inset: 7px 7px auto auto; padding: 4px 8px; background: var(--deep); }
 .show-hide-actions .chat-event > .event { opacity: .58; }
 .show-hide-actions .chat-event > .inbox-hide-action { display: block; }

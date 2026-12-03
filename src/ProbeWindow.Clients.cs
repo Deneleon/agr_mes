@@ -123,8 +123,7 @@ internal sealed partial class ProbeWindow
         if (service == "Discord")
         {
             discord = await ReadDiscordRecipient(view, peer);
-            if (discord == null) return null;
-            if (discord.Handle != null) handles = new[] { discord.Handle };
+            if (discord != null && discord.Handle != null) handles = new[] { discord.Handle };
         }
         else if (service == "ВКонтакте" && directory.Clients.Any(client =>
             client.Links.Any(link => link.Service == service && link.Handle != null)))
@@ -136,7 +135,8 @@ internal sealed partial class ProbeWindow
         {
             var link = client.LinkFor(service);
             if (link == null || link.Peer == null) return false;
-            if (link.Peer == peer && (discord == null || link.AccountId == null || link.AccountId == view.Account.Id)) return true;
+            if (link.Peer == peer && (service != "Discord" || link.AccountId == view.Account.Id ||
+                (link.AccountId == null && discord != null))) return true;
             string recipientId;
             return discord != null && link.AccountId != null && link.AccountId != view.Account.Id &&
                 discordRecipientIds.TryGetValue(link.Peer, out recipientId) && recipientId == discord.Id;
@@ -680,10 +680,12 @@ internal sealed partial class ProbeWindow
             bool atDiscord = IsChatListPage("Discord", source);
             if (!view.PendingNavigation.HasValue && IsMessengerOrigin("Discord", source))
             {
-                if (atDiscord && (confirmCommand != null || attempt % 5 == 0))
+                if (atDiscord && (search != null || attempt % 5 == 0))
                 {
                     // A changed URL alone does not prove the chat belongs to the requested user.
                     var route = await ReadContactRoute(view, confirmCommand ?? routeCommand);
+                    if (route == null && confirmCommand != null)
+                        route = await ReadContactRoute(view, routeCommand);
                     if (!IsClientOpenCurrent(view, request)) return;
                     if (IsDirectClientChat("Discord", route))
                     {
