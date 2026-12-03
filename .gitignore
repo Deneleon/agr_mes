@@ -1,0 +1,13 @@
+/out/
+/AgrMes.exe
+/.npm-cache/
+/ClientDesk/
+/UchetMessenger/
+/.agrmes-update-*/
+*.agrbackup
+*.csv
+*.dat
+*.dat.tmp
+*.jsonl
+accounts.json
+WebView2/

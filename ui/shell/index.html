@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Центр сообщений</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="clients.css">
+  <script defer src="client-notes.js"></script>
+  <script defer src="clients.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Центр сообщений</h1>
+    <div class="header-tools">
+      <button id="install-update" type="button" class="chat-action" disabled>Обновить</button>
+      <div class="themes" role="group" aria-label="Тема оформления">
+        <button type="button" data-theme="light" aria-pressed="false">Светлая</button>
+        <button type="button" data-theme="dark" aria-pressed="true">Тёмная</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="accounts" aria-labelledby="accounts-heading">
+      <h2 id="accounts-heading">Аккаунты</h2>
+      <label class="account-switch-option" title="При смене аккаунта открывает чат с текущим клиентом. Если привязки нет, открывает главный экран мессенджера.">
+        <input id="follow-client" type="checkbox"> Открывать чат с тем же клиентом
+      </label>
+      <ul id="accounts"></ul>
+      <form id="add-account">
+        <label for="service">Служба</label>
+        <select name="service" id="service">
+          <option>Telegram</option>
+          <option>ВКонтакте</option>
+          <option>Discord</option>
+        </select>
+        <label for="name">Название аккаунта</label>
+        <input name="name" id="name" placeholder="Например, Личный" maxlength="60" required>
+        <button class="primary" type="submit">Добавить аккаунт</button>
+        <p id="error" role="alert" hidden></p>
+      </form>
+    </section>
+    <section class="inbox" aria-label="Входящие и клиенты">
+      <div class="inbox-tabs" role="tablist" aria-label="Рабочие списки">
+        <button id="open-inbox" type="button" role="tab" aria-selected="true" aria-controls="inbox-panel">Входящие</button>
+        <button id="open-clients" type="button" role="tab" aria-selected="false" aria-controls="clients-panel" tabindex="-1">Клиенты</button>
+      </div>
+      <div id="inbox-panel" role="tabpanel" aria-labelledby="open-inbox">
+        <p id="chat-open-status" role="status" hidden></p>
+        <details class="inbox-filters sidebar-disclosure">
+          <summary>Фильтры входящих</summary>
+          <div id="inbox-filters">
+            <label class="hide-senders"><input id="hide-senders" type="checkbox"> Скрыть отправителей</label>
+          </div>
+          <details class="hidden-chats">
+            <summary>Скрытые чаты</summary>
+            <p id="hidden-chats-empty" class="empty">Скрытых чатов пока нет.</p>
+            <ul id="hidden-chats"></ul>
+          </details>
+        </details>
+        <p id="empty" class="empty">Здесь появятся непрочитанные чаты и новые уведомления.</p>
+        <ul id="activity"></ul>
+        <button id="more-activity" class="chat-action" type="button" hidden>Показать ещё</button>
+      </div>
+      <div id="clients-panel" role="tabpanel" aria-labelledby="open-clients" hidden>
+        <aside id="notice" hidden>
+          <div class="notice-heading" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4m0 4h.01"/></svg>
+            <strong>Предупреждение</strong>
+          </div>
+          <p id="notice-text" role="status"></p>
+          <button id="dismiss-notice" class="chat-action" type="button" aria-label="Закрыть уведомление">×</button>
+        </aside>
+        <div id="client-content"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

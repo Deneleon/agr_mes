@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>WebView2 notification test</title>
+<div id="column-left"><div class="chatlist"><div class="rp" data-peer-id="202">
+  <div class="dialog-title">Fixture chat</div><span class="dialog-subtitle-message">List preview</span>
+  <span class="dialog-subtitle-badge"></span>
+</div></div></div>
+<div class="_im_dialog" data-peer="2000000042">
+  <a class="_im_dialog_link" href="/im?sel=c42">VK fixture chat</a>
+  <span class="_im_dialog_message">VK list preview</span>
+  <span data-fixture-vk></span>
+</div>
+<nav><ul><li data-fixture-discord>
+  <a href="/channels/@me/123456789012345678"><span class="name__123">Discord fixture chat</span></a>
+  <span class="messagePreview__123">Discord list preview</span>
+</li></ul></nav>
+<nav><div data-list-id="guildsnav">
+  <div data-list-item-id="guildsnav___234567890123456789">
+    <span class="lowerBadge_fixture"><span class="numberBadge_fixture" data-fixture-server-badge></span></span>
+  </div>
+</div></nav>
+<script>
+  window.fixtureClicked = false;
+  window.sendFixtureNotification = async () => {
+    if (await Notification.requestPermission() !== 'granted') return;
+    window.fixtureNotification = new Notification('Fixture', { body: 'PRIVATE_FIXTURE_TEXT', tag: 'u101_123' });
+    window.fixtureNotification.onclick = () => { window.fixtureClicked = true; };
+  };
+</script>
+</html>
