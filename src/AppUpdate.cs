@@ -45,6 +45,7 @@ internal sealed class AppUpdate
 
     private static HttpWebRequest Request(string url)
     {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         var request = (HttpWebRequest)WebRequest.Create(url);
         request.UserAgent = "AgrMes/" + typeof(AppUpdate).Assembly.GetName().Version;
         request.Timeout = 15000;
