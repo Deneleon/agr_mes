@@ -105,6 +105,8 @@ try {
         if ($running) { throw 'Закройте все окна AgrMes и повторите удаление.' }
         $prompt = "Удалить AgrMes из этой папки и все его локальные данные текущего пользователя?`n`nПрограмма: $root`nЛичные данные: $data`n`nКлиентская база, аккаунты и сеансы входа будут удалены без возможности восстановления."
         if ([Windows.Forms.MessageBox]::Show($prompt, 'Полное удаление AgrMes', 'YesNo', 'Warning', 'Button2') -ne 'Yes') { exit 0 }
+        Set-Location -LiteralPath ([IO.Path]::GetTempPath())
+        [Environment]::CurrentDirectory = (Get-Location).ProviderPath
         Remove-Profile $data
         Remove-Installation $root
         $message = 'AgrMes и его локальные данные удалены.'
